@@ -1,3 +1,4 @@
+// Chord formulas and fingering search.
 import { describe, it, expect } from 'vitest';
 import { CHORD_TYPES, chordPcs, findVoicings } from '../src/music/chords';
 import { parseNote } from '../src/music/notes';

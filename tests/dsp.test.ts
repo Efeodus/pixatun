@@ -1,3 +1,4 @@
+// Pitch detection, notes and string matching.
 import { describe, it, expect } from 'vitest';
 import { analyze } from '../src/audio/detector';
 import { midiToFreq, parseNote, centsBetween } from '../src/music/notes';
