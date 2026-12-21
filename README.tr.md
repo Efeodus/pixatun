@@ -1,4 +1,4 @@
-# Pixel Tuner
+# Pixatun
 
 Windows için pixel art temalı, hafif bir gitar ve bas akort uygulaması (Tauri 2 + TypeScript).
 
@@ -10,14 +10,14 @@ Windows için pixel art temalı, hafif bir gitar ve bas akort uygulaması (Tauri
 
 | Dosya | |
 |---|---|
-| `Pixel.Tuner.exe` | Kurulumsuz, doğrudan çalışır |
-| `Pixel.Tuner_*_x64-setup.exe` | Kurulum dosyası |
+| `Pixatun.exe` | Kurulumsuz, doğrudan çalışır |
+| `Pixatun_*_x64-setup.exe` | Kurulum dosyası |
 
 Windows 10/11 ve WebView2 gerekir (Windows 11'de hazır gelir). Uygulama imzalı olmadığı için SmartScreen uyarabilir: **Ek bilgi → Yine de çalıştır**.
 
 ## Özellikler
 
-- **Tuner:** otomatik tel algılama, tele dokunarak kilitlenme, cent göstergesi, hızlı kapatma düğmeli akort sesi
+- **Tuner:** otomatik tel algılama, tele dokunarak kilitlenme, cent göstergesi, akort sesi, dinlemeyi durduran açma/kapama düğmesi
 - **Tuning'ler:** gitar ve bas için standart, drop, open, alternatif ve geniş menzil; kendi tuning'lerin (JSON içe/dışa aktarma)
 - **Kromatik mod:** herhangi bir nota ya da tek bir hedef nota
 - **Akorlar:** 12 kökte 54 akor tipi, seçili tuning'e göre hesaplanan şekiller; kategori, nota, pozisyon ve barre filtreleri
