@@ -1,3 +1,4 @@
+// Tuner screen, settings and the custom tuning editor.
 import { AudioInput, listInputs } from '../audio/input';
 import { analyze, Smoother, rms } from '../audio/detector';
 import { playTone, playChime } from '../audio/tone';
@@ -12,12 +13,13 @@ import { L, D, setLang, detectLang, type Lang } from '../i18n';
 const $ = <T extends HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
 const el = (html: string) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as HTMLElement; };
 const TUNED_CENTS = 5;
-/** 11x9 pixel speaker: with sound waves when on, crossed when off. */
-const speakerIcon = (on: boolean) => {
-  const body = 'M0 3h2v3H0zM2 2h1v5H2zM3 1h1v7H3zM4 0h1v9H4z';
-  const extra = on ? 'M6 3h1v3H6zM8 1h1v1H8zM9 2h1v5H9zM8 7h1v1H8z' : 'M6 2h1v1H6zM7 3h1v1H7zM8 4h1v1H8zM9 5h1v1H9zM10 6h1v1h-1zM10 2h1v1h-1zM9 3h1v1H9zM7 5h1v1H7zM6 6h1v1H6z';
-  return `<svg viewBox="0 0 11 9" width="22" height="18" fill="currentColor" shape-rendering="crispEdges"><path d="${body}${extra}"/></svg>`;
-};
+/** 11x11 pixel icons drawn from bitmaps ('#' = filled). */
+const pixelIcon = (rows: string[]) =>
+  `<svg viewBox="0 0 11 11" width="22" height="22" fill="currentColor" style="display:block;margin:-3px 0" shape-rendering="crispEdges" aria-hidden="true">${rows
+    .map((r, y) => [...r].map((c, x) => (c === '#' ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : '')).join(''))
+    .join('')}</svg>`;
+const GEAR = pixelIcon(['....###....', '.##.###.##.', '.#########.', '..##...##..', '###.....###', '###.....###', '###.....###', '..##...##..', '.#########.', '.##.###.##.', '....###....']);
+const POWER = pixelIcon(['.....#.....', '..#..#..#..', '.##..#..##.', '.#...#...#.', '##...#...##', '##.......##', '##.......##', '.#.......#.', '.##.....##.', '..#######..', '....###....']);
 
 export function startApp(root: HTMLElement) {
   const settings = loadSettings();
@@ -33,7 +35,7 @@ export function startApp(root: HTMLElement) {
   root.innerHTML = `
   <div class="bar">
     <div class="seg px" style="flex:1"><button data-inst="guitar">${L('Gitar', 'Guitar')}</button><button data-inst="bass">${L('Bas', 'Bass')}</button><button data-inst="chromatic">${L('Kromatik', 'Chromatic')}</button></div>
-    <button id="btn-chords">${L('Akor', 'Chords')}</button><button id="btn-set" title="${L('Ayarlar', 'Settings')}">${L('Ayar', 'Setup')}</button>
+    <button id="btn-chords">${L('Akor', 'Chords')}</button><button id="btn-set" title="${L('Ayarlar', 'Settings')}" aria-label="${L('Ayarlar', 'Settings')}">${GEAR}</button>
   </div>
   <div class="px" id="tuning-wrap"><select id="tuning"></select></div>
   <div class="display px edge">
@@ -50,7 +52,7 @@ export function startApp(root: HTMLElement) {
   <div class="strings px" id="strings"></div>
   <div class="bar" id="bar2"><button id="auto" class="on grow">${L('Otomatik tel', 'Auto string')}</button><button id="btn-custom" class="grow">${L('TUNING EKLE', 'ADD TUNING')}</button></div>
   <div class="err" id="err"></div>
-  <button id="btn-mute"></button>
+  <button id="btn-power">${POWER}</button>
 
   <div class="sheet" id="sheet-set">
     <h2>${L('Ayarlar', 'Settings')}</h2>
@@ -190,15 +192,8 @@ export function startApp(root: HTMLElement) {
   vol.onchange = () => { save(); input.ctx = input.ctx ?? new AudioContext(); playChime(input.ctx, settings.volume); muteUntil = performance.now() + 1200; };
   const lg = $<HTMLSelectElement>('#lang'); lg.value = lang;
   lg.onchange = () => { settings.lang = lg.value as Lang; save(); location.reload(); };
-  const ch = $('#chime'), mute = $('#btn-mute');
-  const paintCh = () => {
-    ch.textContent = settings.chime ? L('Açık', 'On') : L('Kapalı', 'Off'); ch.classList.toggle('on', settings.chime);
-    mute.classList.toggle('on', settings.chime);
-    mute.title = settings.chime ? L('Akort sesi açık (kapatmak için tıkla)', 'Chime on (click to mute)') : L('Akort sesi kapalı (açmak için tıkla)', 'Chime off (click to enable)');
-    mute.setAttribute('aria-pressed', String(settings.chime));
-    mute.innerHTML = speakerIcon(settings.chime);
-  };
-  mute.onclick = () => { settings.chime = !settings.chime; save(); paintCh(); };
+  const ch = $('#chime');
+  const paintCh = () => { ch.textContent = settings.chime ? L('Açık', 'On') : L('Kapalı', 'Off'); ch.classList.toggle('on', settings.chime); };
   ch.onclick = () => { settings.chime = !settings.chime; save(); paintCh(); if (settings.chime) { input.ctx = input.ctx ?? new AudioContext(); playChime(input.ctx, settings.volume); muteUntil = performance.now() + 1200; } }; paintCh();
   const th = $<HTMLSelectElement>('#theme'); th.innerHTML = Object.values(THEMES).map((t) => `<option value="${t.id}">${t.name.toLocaleUpperCase('en-US')}</option>`).join(''); th.value = settings.theme;
   th.onchange = () => { settings.theme = th.value; document.documentElement.dataset.theme = th.value; save(); };
@@ -266,10 +261,33 @@ export function startApp(root: HTMLElement) {
   });
   $('#btn-chords').onclick = () => chords.open();
 
+  // ---------- power switch: off = tuner dimmed, not listening, no chime
+  let powered = true;
+  const pw = $('#btn-power');
+  function paintPower() {
+    root.classList.toggle('off', !powered);
+    pw.classList.toggle('on', powered);
+    pw.title = powered ? L('Tuner açık (kapatmak için tıkla)', 'Tuner on (click to turn off)') : L('Tuner kapalı (açmak için tıkla)', 'Tuner off (click to turn on)');
+    pw.setAttribute('aria-label', pw.title);
+    pw.setAttribute('aria-pressed', String(powered));
+  }
+  pw.onclick = () => {
+    powered = !powered;
+    smoother.reset(); shownCents = 0; lastHeard = 0; lastFreq = 0; chimedIdx = -1; tunedIdx = -1; outSince = 0;
+    if (!powered) {
+      $('#note').className = 'note idle'; $('#note').textContent = '--'; $('#hz').textContent = '';
+      $('#hint').textContent = L('KAPALI', 'OFF'); $('#lvlbar').style.width = '0';
+      theme().drawMeter(mctx, SEG_W, 36, { cents: null, tuned: false });
+    } else $('#hint').textContent = L('Bir tele vur', 'Pluck a string');
+    paintPower();
+  };
+  paintPower();
+
   // ---------- main loop
   const theme = () => THEMES[settings.theme] ?? THEMES.pixel;
   function frame(now: number) {
     requestAnimationFrame(frame);
+    if (!powered) return;
     if (!input.analyser) { theme().drawMeter(mctx, SEG_W, 36, { cents: null, tuned: false }); return; }
     if (now < muteUntil || chords.isOpen()) return;
     const isBass = settings.instrument === 'bass';
