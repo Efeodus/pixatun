@@ -1,3 +1,4 @@
+// Theme registry and cent meter renderer.
 export interface MeterState { cents: number | null; tuned: boolean }
 export interface Theme { id: string; name: string; drawMeter(ctx: CanvasRenderingContext2D, w: number, h: number, s: MeterState): void }
 
