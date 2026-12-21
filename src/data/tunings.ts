@@ -1,3 +1,4 @@
+// Built-in guitar and bass tunings.
 export type Instrument = 'guitar' | 'bass';
 export interface Tuning { id: string; name: string; instrument: Instrument; group: string; notes: string[]; custom?: boolean }
 

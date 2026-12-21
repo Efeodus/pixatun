@@ -1,3 +1,4 @@
+// Settings and custom tunings, saved in localStorage.
 import { BUILTIN_TUNINGS, type Instrument, type Tuning } from './tunings';
 import { parseNote } from '../music/notes';
 
