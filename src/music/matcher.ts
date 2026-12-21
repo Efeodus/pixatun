@@ -1,3 +1,4 @@
+// Matches a detected pitch to a string of the active tuning.
 import { centsBetween, midiToFreq } from './notes';
 
 export interface TuningString { midi: number; cents?: number }
