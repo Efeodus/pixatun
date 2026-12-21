@@ -1,3 +1,4 @@
+// Dev server and build settings.
 import { defineConfig } from 'vite';
 export default defineConfig({
   clearScreen: false,
