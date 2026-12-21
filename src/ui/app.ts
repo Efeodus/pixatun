@@ -7,13 +7,22 @@ import { allTunings, loadCustom, saveCustom, loadSettings, saveSettings, exportC
 import type { Instrument, Tuning } from '../data/tunings';
 import { THEMES, SEG_W } from '../themes';
 import { initChords } from './chords';
+import { L, D, setLang, detectLang, type Lang } from '../i18n';
 
 const $ = <T extends HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
 const el = (html: string) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as HTMLElement; };
 const TUNED_CENTS = 5;
+/** 11x9 pixel speaker: with sound waves when on, crossed when off. */
+const speakerIcon = (on: boolean) => {
+  const body = 'M0 3h2v3H0zM2 2h1v5H2zM3 1h1v7H3zM4 0h1v9H4z';
+  const extra = on ? 'M6 3h1v3H6zM8 1h1v1H8zM9 2h1v5H9zM8 7h1v1H8z' : 'M6 2h1v1H6zM7 3h1v1H7zM8 4h1v1H8zM9 5h1v1H9zM10 6h1v1h-1zM10 2h1v1h-1zM9 3h1v1H9zM7 5h1v1H7zM6 6h1v1H6z';
+  return `<svg viewBox="0 0 11 9" width="22" height="18" fill="currentColor" shape-rendering="crispEdges"><path d="${body}${extra}"/></svg>`;
+};
 
 export function startApp(root: HTMLElement) {
   const settings = loadSettings();
+  const lang: Lang = settings.lang || detectLang();
+  setLang(lang);
   const input = new AudioInput();
   const smoother = new Smoother(5);
   let tunings = allTunings();
@@ -23,49 +32,51 @@ export function startApp(root: HTMLElement) {
 
   root.innerHTML = `
   <div class="bar">
-    <div class="seg px" style="flex:1"><button data-inst="guitar">Gitar</button><button data-inst="bass">Bas</button><button data-inst="chromatic">Kromatik</button></div>
-    <button id="btn-chords">Akor</button><button id="btn-set" title="Ayarlar">Ayar</button>
+    <div class="seg px" style="flex:1"><button data-inst="guitar">${L('Gitar', 'Guitar')}</button><button data-inst="bass">${L('Bas', 'Bass')}</button><button data-inst="chromatic">${L('Kromatik', 'Chromatic')}</button></div>
+    <button id="btn-chords">${L('Akor', 'Chords')}</button><button id="btn-set" title="${L('Ayarlar', 'Settings')}">${L('Ayar', 'Setup')}</button>
   </div>
   <div class="px" id="tuning-wrap"><select id="tuning"></select></div>
   <div class="display px edge">
     <div class="note idle" id="note">--</div>
     <div class="hz" id="hz"></div>
     <canvas class="meter" id="meter" width="${SEG_W}" height="36"></canvas>
-    <div class="hint" id="hint">Bir tele vur</div>
+    <div class="hint" id="hint">${L('Bir tele vur', 'Pluck a string')}</div>
     <div class="lvlbar"><i id="lvlbar"></i></div>
   </div>
   <div class="chroma px" id="chroma">
-    <label>Hedef nota (boşsa en yakın nota)</label>
-    <div class="bar"><input id="target" placeholder="F#3" maxlength="4" autocomplete="off"><button id="target-play" title="Referans sesi çal">Çal</button><button id="target-clear">Sil</button></div>
+    <label>${L('Hedef nota (boşsa en yakın nota)', 'Target note (empty = nearest)')}</label>
+    <div class="bar"><input id="target" placeholder="F#3" maxlength="4" autocomplete="off"><button id="target-play" title="${L('Referans sesi çal', 'Play reference tone')}">${L('Çal', 'Play')}</button><button id="target-clear">${L('Sil', 'Clear')}</button></div>
   </div>
   <div class="strings px" id="strings"></div>
-  <div class="bar" id="bar2"><button id="auto" class="on grow">Otomatik tel</button><button id="btn-custom" class="grow">TUNING EKLE</button></div>
+  <div class="bar" id="bar2"><button id="auto" class="on grow">${L('Otomatik tel', 'Auto string')}</button><button id="btn-custom" class="grow">${L('TUNING EKLE', 'ADD TUNING')}</button></div>
   <div class="err" id="err"></div>
+  <button id="btn-mute"></button>
 
   <div class="sheet" id="sheet-set">
-    <h2>Ayarlar</h2>
-    <div class="row"><label>Ses giriş cihazı</label><div class="px"><select id="dev"></select></div>
+    <h2>${L('Ayarlar', 'Settings')}</h2>
+    <div class="row"><label>${L('Ses giriş cihazı', 'Audio input device')}</label><div class="px"><select id="dev"></select></div>
       <div class="level"><i id="lvl"></i></div></div>
-    <div class="row"><label>Giriş kazancı <span id="gainv"></span></label><input id="gain" type="range" min="1" max="40" step="1"><button id="autogain"></button></div>
-    <div class="row"><label>A4 kalibrasyon (Hz)</label><div class="px"><input id="a4" type="number" min="415" max="466" step="1" style="width:100%"></div></div>
-    <div class="row"><label>Referans ses (tele tıklayınca)</label><button id="reftone"></button></div>
-    <div class="row"><label>Ses seviyesi <span id="volv"></span></label><input id="vol" type="range" min="0" max="100" step="5"></div>
-    <div class="row"><label>Doğru akortta ses çal</label><button id="chime"></button></div>
-    <div class="row"><label>Tema</label><div class="px"><select id="theme"></select></div></div>
-    <button id="close-set">Kapat</button>
+    <div class="row"><label>${L('Giriş kazancı', 'Input gain')} <span id="gainv"></span></label><input id="gain" type="range" min="1" max="40" step="1"><button id="autogain"></button></div>
+    <div class="row"><label>${L('A4 kalibrasyon (Hz)', 'A4 calibration (Hz)')}</label><div class="px"><input id="a4" type="number" min="415" max="466" step="1" style="width:100%"></div></div>
+    <div class="row"><label>${L('Referans ses (tele tıklayınca)', 'Reference tone (on string tap)')}</label><button id="reftone"></button></div>
+    <div class="row"><label>${L('Ses seviyesi', 'Volume')} <span id="volv"></span></label><input id="vol" type="range" min="0" max="100" step="5"></div>
+    <div class="row"><label>${L('Doğru akortta ses çal', 'Chime when in tune')}</label><button id="chime"></button></div>
+    <div class="row"><label>${L('Dil', 'Language')}</label><div class="px"><select id="lang"><option value="tr">TÜRKÇE</option><option value="en">ENGLISH</option></select></div></div>
+    <div class="row"><label>${L('Tema', 'Theme')}</label><div class="px"><select id="theme"></select></div></div>
+    <button id="close-set">${L('Kapat', 'Close')}</button>
   </div>
 
   <div class="sheet" id="sheet-custom">
     <h2>Custom tuning</h2>
-    <div class="row"><label>Ad</label><div class="px"><input id="c-name" placeholder="Benim tuning'im" style="width:100%"></div></div>
-    <div class="row"><label>Enstrüman</label><div class="seg px"><button data-ci="guitar">Gitar</button><button data-ci="bass">Bas</button></div></div>
-    <div class="row"><label>Tel sayısı</label><div class="seg px" id="c-count"></div></div>
-    <div class="row"><label>Notalar (düşük → yüksek tel, ör. D#2, F#3)</label><div class="editor-strings" id="c-notes"></div></div>
-    <div class="bar"><button id="c-save" class="on grow">Kaydet</button><button id="c-cancel" class="grow">Vazgeç</button></div>
-    <div class="row"><label>Kayıtlı tuning'ler</label><div class="list" id="c-list"></div></div>
-    <div class="bar"><button id="c-export" class="grow">Dışa aktar</button><button id="c-import" class="grow">İçe aktar</button></div>
+    <div class="row"><label>${L('Ad', 'Name')}</label><div class="px"><input id="c-name" placeholder="${L('Benim akordum', 'My tuning')}" style="width:100%"></div></div>
+    <div class="row"><label>${L('Enstrüman', 'Instrument')}</label><div class="seg px"><button data-ci="guitar">${L('Gitar', 'Guitar')}</button><button data-ci="bass">${L('Bas', 'Bass')}</button></div></div>
+    <div class="row"><label>${L('Tel sayısı', 'String count')}</label><div class="seg px" id="c-count"></div></div>
+    <div class="row"><label>${L('Notalar (düşük → yüksek tel, ör. D#2, F#3)', 'Notes (low → high string, e.g. D#2, F#3)')}</label><div class="editor-strings" id="c-notes"></div></div>
+    <div class="bar"><button id="c-save" class="on grow">${L('Kaydet', 'Save')}</button><button id="c-cancel" class="grow">${L('Vazgeç', 'Cancel')}</button></div>
+    <div class="row"><label>${L('Kayıtlı akortlar', 'Saved tunings')}</label><div class="list" id="c-list"></div></div>
+    <div class="bar"><button id="c-export" class="grow">${L('Dışa aktar', 'Export')}</button><button id="c-import" class="grow">${L('İçe aktar', 'Import')}</button></div>
     <textarea id="c-io" style="display:none;height:90px;background:var(--c-panel);color:var(--c-text);border:0;font:inherit"></textarea>
-    <button id="close-custom">Kapat</button>
+    <button id="close-custom">${L('Kapat', 'Close')}</button>
   </div>`;
   root.style.position = 'relative';
 
@@ -80,7 +91,7 @@ export function startApp(root: HTMLElement) {
     const sel = $<HTMLSelectElement>('#tuning');
     const list = tunings.filter((t) => t.instrument === settings.instrument);
     const groups = [...new Set(list.map((t) => t.group))];
-    sel.innerHTML = groups.map((g) => `<optgroup label="${g}">${list.filter((t) => t.group === g).map((t) => `<option value="${t.id}">${(t.name + ' — ' + t.notes.join(' ')).toLocaleUpperCase('en-US')}</option>`).join('')}</optgroup>`).join('');
+    sel.innerHTML = groups.map((g) => `<optgroup label="${D(g)}">${list.filter((t) => t.group === g).map((t) => `<option value="${t.id}">${(D(t.name) + ' — ' + t.notes.join(' ')).toLocaleUpperCase('en-US')}</option>`).join('')}</optgroup>`).join('');
     if (!list.find((t) => t.id === settings.tuningId[settings.instrument])) settings.tuningId[settings.instrument] = list[0].id;
     sel.value = settings.tuningId[settings.instrument];
     renderStrings();
@@ -109,7 +120,7 @@ export function startApp(root: HTMLElement) {
   function paintLock() {
     [...$('#strings').children].forEach((b, i) => b.classList.toggle('hit', locked === i));
     const a = $('#auto'); a.classList.toggle('on', locked === null);
-    a.textContent = locked === null ? 'Otomatik tel' : 'Kilitli: ' + noteLabel(strs()[locked].midi) + ' (otomatiğe dön)';
+    a.textContent = locked === null ? L('Otomatik tel', 'Auto string') : L('Kilitli: ', 'Locked: ') + noteLabel(strs()[locked].midi) + L(' (otomatiğe dön)', ' (back to auto)');
   }
   $('#tuning').onchange = (e) => { settings.tuningId[settings.instrument] = (e.target as HTMLSelectElement).value; done.clear(); locked = null; save(); renderStrings(); };
   document.querySelectorAll<HTMLElement>('[data-inst]').forEach((b) => (b.onclick = () => { if (b.dataset.inst === 'chromatic') settings.chromatic = true; else { settings.chromatic = false; settings.instrument = b.dataset.inst as Instrument; } done.clear(); locked = null; chimedIdx = -1; save(); applyMode(); renderTunings(); }));
@@ -141,7 +152,7 @@ export function startApp(root: HTMLElement) {
     try {
       const devs = await listInputs();
       const sel = $<HTMLSelectElement>('#dev');
-      sel.innerHTML = devs.map((d) => `<option value="${d.deviceId}">${d.label}</option>`).join('') || '<option value="">Cihaz yok</option>';
+      sel.innerHTML = devs.map((d) => `<option value="${d.deviceId}">${d.label}</option>`).join('') || `<option value="">${L('Cihaz yok', 'No device')}</option>`;
       const active = input.activeDeviceId;
       const pick = devs.find((d) => d.deviceId === settings.deviceId) ?? devs.find((d) => settings.deviceLabel && d.label === settings.deviceLabel) ?? devs.find((d) => d.deviceId === active);
       if (pick) sel.value = pick.deviceId;
@@ -158,7 +169,7 @@ export function startApp(root: HTMLElement) {
       settings.deviceId = act; settings.deviceLabel = d?.label ?? ''; save();
       ($('#dev') as HTMLSelectElement).value = act;
     } catch (e) {
-      err('Mikrofona erişilemedi: ' + ((e as Error).message || e) + ' — Windows Ayarlar > Gizlilik > Mikrofon iznini kontrol et.');
+      err(L('Mikrofona erişilemedi: ', 'Cannot access the microphone: ') + ((e as Error).message || e) + L(' — Windows Ayarlar > Gizlilik > Mikrofon iznini kontrol et.', ' — check Windows Settings > Privacy > Microphone.'));
     }
   }
   $('#btn-set').onclick = () => $('#sheet-set').classList.add('open');
@@ -166,10 +177,10 @@ export function startApp(root: HTMLElement) {
   $<HTMLSelectElement>('#dev').onchange = (e) => connect((e.target as HTMLSelectElement).value);
   const a4 = $<HTMLInputElement>('#a4'); a4.value = String(settings.a4);
   a4.onchange = () => { settings.a4 = Math.min(466, Math.max(415, Number(a4.value) || 440)); a4.value = String(settings.a4); save(); };
-  const rt = $('#reftone'); const paintRt = () => { rt.textContent = settings.refTone ? 'Açık' : 'Kapalı'; rt.classList.toggle('on', settings.refTone); };
+  const rt = $('#reftone'); const paintRt = () => { rt.textContent = settings.refTone ? L('Açık', 'On') : L('Kapalı', 'Off'); rt.classList.toggle('on', settings.refTone); };
   rt.onclick = () => { settings.refTone = !settings.refTone; save(); paintRt(); }; paintRt();
   const gainEl = $<HTMLInputElement>('#gain'), gainv = $('#gainv'), ag = $('#autogain');
-  const paintGain = () => { ag.textContent = settings.autoGain ? 'Otomatik kazanç: açık' : 'Otomatik kazanç: kapalı'; ag.classList.toggle('on', settings.autoGain); gainEl.disabled = settings.autoGain; gainv.textContent = (settings.autoGain ? input.gain : settings.gain).toFixed(0) + 'x'; gainEl.value = String(Math.round(settings.autoGain ? input.gain : settings.gain)); };
+  const paintGain = () => { ag.textContent = settings.autoGain ? L('Otomatik kazanç: açık', 'Auto gain: on') : L('Otomatik kazanç: kapalı', 'Auto gain: off'); ag.classList.toggle('on', settings.autoGain); gainEl.disabled = settings.autoGain; gainv.textContent = (settings.autoGain ? input.gain : settings.gain).toFixed(0) + 'x'; gainEl.value = String(Math.round(settings.autoGain ? input.gain : settings.gain)); };
   gainEl.oninput = () => { settings.gain = Number(gainEl.value); input.setGain(settings.gain); paintGain(); };
   gainEl.onchange = save;
   ag.onclick = () => { settings.autoGain = !settings.autoGain; if (!settings.autoGain) input.setGain(settings.gain); save(); paintGain(); };
@@ -177,7 +188,17 @@ export function startApp(root: HTMLElement) {
   const vol = $<HTMLInputElement>('#vol'), volv = $('#volv'); vol.value = String(Math.round(settings.volume * 100)); volv.textContent = vol.value + '%';
   vol.oninput = () => { settings.volume = Number(vol.value) / 100; volv.textContent = vol.value + '%'; };
   vol.onchange = () => { save(); input.ctx = input.ctx ?? new AudioContext(); playChime(input.ctx, settings.volume); muteUntil = performance.now() + 1200; };
-  const ch = $('#chime'); const paintCh = () => { ch.textContent = settings.chime ? 'Açık' : 'Kapalı'; ch.classList.toggle('on', settings.chime); };
+  const lg = $<HTMLSelectElement>('#lang'); lg.value = lang;
+  lg.onchange = () => { settings.lang = lg.value as Lang; save(); location.reload(); };
+  const ch = $('#chime'), mute = $('#btn-mute');
+  const paintCh = () => {
+    ch.textContent = settings.chime ? L('Açık', 'On') : L('Kapalı', 'Off'); ch.classList.toggle('on', settings.chime);
+    mute.classList.toggle('on', settings.chime);
+    mute.title = settings.chime ? L('Akort sesi açık (kapatmak için tıkla)', 'Chime on (click to mute)') : L('Akort sesi kapalı (açmak için tıkla)', 'Chime off (click to enable)');
+    mute.setAttribute('aria-pressed', String(settings.chime));
+    mute.innerHTML = speakerIcon(settings.chime);
+  };
+  mute.onclick = () => { settings.chime = !settings.chime; save(); paintCh(); };
   ch.onclick = () => { settings.chime = !settings.chime; save(); paintCh(); if (settings.chime) { input.ctx = input.ctx ?? new AudioContext(); playChime(input.ctx, settings.volume); muteUntil = performance.now() + 1200; } }; paintCh();
   const th = $<HTMLSelectElement>('#theme'); th.innerHTML = Object.values(THEMES).map((t) => `<option value="${t.id}">${t.name.toLocaleUpperCase('en-US')}</option>`).join(''); th.value = settings.theme;
   th.onchange = () => { settings.theme = th.value; document.documentElement.dataset.theme = th.value; save(); };
@@ -203,7 +224,7 @@ export function startApp(root: HTMLElement) {
   function renderCustomList() {
     const list = $('#c-list'); list.innerHTML = '';
     loadCustom().forEach((t) => {
-      const it = el(`<div class="item"><span>${t.name} · ${t.instrument === 'bass' ? 'Bas' : 'Gitar'} · ${t.notes.join(' ')}</span><button data-a="use">Seç</button><button data-a="edit">Düz.</button><button data-a="del">Sil</button></div>`);
+      const it = el(`<div class="item"><span>${t.name} · ${t.instrument === 'bass' ? L('Bas', 'Bass') : L('Gitar', 'Guitar')} · ${t.notes.join(' ')}</span><button data-a="use">${L('Seç', 'Use')}</button><button data-a="edit">${L('Düz.', 'Edit')}</button><button data-a="del">${L('Sil', 'Del')}</button></div>`);
       it.querySelector<HTMLElement>('[data-a=use]')!.onclick = () => { settings.instrument = t.instrument; settings.tuningId[t.instrument] = t.id; save(); renderTunings(); $('#sheet-custom').classList.remove('open'); };
       it.querySelector<HTMLElement>('[data-a=edit]')!.onclick = () => { editId = t.id; cInst = t.instrument; cCount = t.notes.length; ($('#c-name') as HTMLInputElement).value = t.name; renderEditor(t.notes); };
       it.querySelector<HTMLElement>('[data-a=del]')!.onclick = () => { saveCustom(loadCustom().filter((x) => x.id !== t.id)); renderTunings(); renderCustomList(); };
@@ -228,8 +249,8 @@ export function startApp(root: HTMLElement) {
   const io = $<HTMLTextAreaElement>('#c-io');
   $('#c-export').onclick = () => { io.style.display = 'block'; io.value = exportCustom(); io.select(); };
   $('#c-import').onclick = () => {
-    if (io.style.display === 'none' || !io.value.trim()) { io.style.display = 'block'; io.value = ''; io.placeholder = 'JSON yapıştır, sonra tekrar "İçe aktar"'; io.focus(); return; }
-    try { const n = importCustom(io.value); io.value = `${n} tuning eklendi`; renderTunings(); renderCustomList(); } catch { io.value = 'Geçersiz JSON'; }
+    if (io.style.display === 'none' || !io.value.trim()) { io.style.display = 'block'; io.value = ''; io.placeholder = L('JSON yapıştır, sonra tekrar "İçe aktar"', 'Paste JSON, then press "Import" again'); io.focus(); return; }
+    try { const n = importCustom(io.value); io.value = `${n} ${L('akort eklendi', 'tunings added')}`; renderTunings(); renderCustomList(); } catch { io.value = L('Geçersiz JSON', 'Invalid JSON'); }
   };
 
   // ---------- chords
@@ -285,7 +306,7 @@ export function startApp(root: HTMLElement) {
     }
     if (!m) {
       chimedIdx = -1; tunedIdx = -1;
-      noteEl.className = 'note idle'; noteEl.textContent = '--'; $('#hz').textContent = ''; $('#hint').textContent = settings.chromatic ? 'Bir nota çal' : locked !== null ? noteLabel(strs()[locked].midi) + ' teline vur' : 'Bir tele vur';
+      noteEl.className = 'note idle'; noteEl.textContent = '--'; $('#hz').textContent = ''; $('#hint').textContent = settings.chromatic ? L('Bir nota çal', 'Play a note') : locked !== null ? L('', 'Pluck ') + noteLabel(strs()[locked].midi) + L(' teline vur', '') : L('Bir tele vur', 'Pluck a string');
       theme().drawMeter(mctx, SEG_W, 36, { cents: null, tuned: false });
       return;
     }
@@ -295,7 +316,7 @@ export function startApp(root: HTMLElement) {
     noteEl.className = 'note' + (tuned ? ' tuned' : '');
     noteEl.innerHTML = chroma ? `${tn.name[0]}<small>${tn.name.slice(1)}${tn.octave}</small>` : tn.name.replace('#', '<small>#</small>');
     $('#hz').textContent = `${lastFreq.toFixed(1)} Hz  ${m.cents >= 0 ? '+' : ''}${m.cents.toFixed(0)}c`;
-    $('#hint').textContent = tuned ? 'TAMAM!' : Math.abs(m.cents) > 1000 ? 'OKTAV FARKLI' : shownCents < 0 ? '▲ GERDİR' : '▼ GEVŞET';
+    $('#hint').textContent = tuned ? L('TAMAM!', 'IN TUNE!') : Math.abs(m.cents) > 1000 ? L('OKTAV FARKLI', 'WRONG OCTAVE') : shownCents < 0 ? L('▲ GERDİR', '▲ TUNE UP') : L('▼ GEVŞET', '▼ TUNE DOWN');
     if (!tuned || m.index !== tunedIdx) { tunedIdx = tuned ? m.index : -1; tunedSince = now; }
     if (chimedIdx !== -1 && chimedIdx !== m.index) chimedIdx = -1;
     if (Math.abs(shownCents) > 8) { if (!outSince) outSince = now; if (now - outSince > 300) chimedIdx = -1; } else outSince = 0;
@@ -310,5 +331,5 @@ export function startApp(root: HTMLElement) {
   requestAnimationFrame(frame);
   // Browsers need a gesture for the first mic prompt in some cases; Tauri/WebView2 allows direct start.
   connect(settings.deviceId || undefined);
-  (window as any).__pt = { settings, input };
+  if (import.meta.env.DEV) (window as any).__pt = { settings, input }; // test hook
 }

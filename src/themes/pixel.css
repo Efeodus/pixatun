@@ -89,3 +89,15 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px;
 .ch-card svg .dot, .ch-card svg .open { fill: var(--c-text); }
 .ch-card svg .dot.root, .ch-card svg .open.root { fill: var(--c-accent); }
 .ch-grid label { text-transform: uppercase; }
+
+/* pixel scrollbar */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: var(--c-panel); }
+::-webkit-scrollbar-thumb { background: var(--c-accent); border: 3px solid var(--c-panel); border-radius: 0; min-height: 32px; }
+::-webkit-scrollbar-thumb:hover { background: var(--c-text); }
+::-webkit-scrollbar-button, ::-webkit-scrollbar-corner { display: none; }
+
+/* corner chime toggle */
+#btn-mute { position: absolute; right: 14px; bottom: 14px; width: 44px; height: 38px; padding: 0; display: flex; align-items: center; justify-content: center; }
+#btn-mute.on:hover { color: var(--c-bg); }
+.ch-shapes { gap: 8px; } .ch-card { padding: 4px 2px; }

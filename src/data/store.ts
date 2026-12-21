@@ -1,10 +1,10 @@
 import { BUILTIN_TUNINGS, type Instrument, type Tuning } from './tunings';
 import { parseNote } from '../music/notes';
 
-export interface Settings { instrument: Instrument; tuningId: Record<Instrument, string>; deviceId: string; deviceLabel: string; a4: number; refTone: boolean; chime: boolean; volume: number; autoGain: boolean; gain: number; chromatic: boolean; target: string; theme: string }
+export interface Settings { instrument: Instrument; tuningId: Record<Instrument, string>; deviceId: string; deviceLabel: string; a4: number; refTone: boolean; chime: boolean; volume: number; lang: '' | 'tr' | 'en'; autoGain: boolean; gain: number; chromatic: boolean; target: string; theme: string }
 const SKEY = 'pt.settings', CKEY = 'pt.custom';
 
-const DEFAULTS: Settings = { instrument: 'guitar', tuningId: { guitar: 'g-std', bass: 'b-std' }, deviceId: '', deviceLabel: '', a4: 440, refTone: true, chime: true, volume: 0.5, autoGain: true, gain: 4, chromatic: false, target: '', theme: 'pixel' };
+const DEFAULTS: Settings = { instrument: 'guitar', tuningId: { guitar: 'g-std', bass: 'b-std' }, deviceId: '', deviceLabel: '', a4: 440, refTone: true, chime: true, volume: 0.5, lang: '', autoGain: true, gain: 4, chromatic: false, target: '', theme: 'pixel' };
 
 export function loadSettings(): Settings {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(SKEY) || '{}') }; } catch { return { ...DEFAULTS }; }
