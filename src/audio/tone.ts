@@ -1,3 +1,4 @@
+// Reference tones and the in-tune chime.
 /** Soft piano-like reference tone: decaying partials, lows lean on harmonics instead of boomy fundamentals. */
 export function playTone(ctx: AudioContext, freq: number, vol = 0.5, seconds = 2.6) {
   const t = ctx.currentTime;

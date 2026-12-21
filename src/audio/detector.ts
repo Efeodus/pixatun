@@ -1,3 +1,4 @@
+// Pitch detection (McLeod method via pitchy) and reading smoothing.
 import { PitchDetector } from 'pitchy';
 
 export interface DetectorOptions { minFreq: number; maxFreq: number; clarity: number; rmsGate: number }

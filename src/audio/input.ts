@@ -1,3 +1,4 @@
+// Microphone / audio interface input with device selection and software gain.
 export interface InputDevice { deviceId: string; label: string }
 
 export class AudioInput {
