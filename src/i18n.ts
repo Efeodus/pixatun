@@ -1,3 +1,4 @@
+// English and Turkish interface strings.
 export type Lang = 'tr' | 'en';
 
 let current: Lang = 'tr';
