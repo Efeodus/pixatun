@@ -56,3 +56,7 @@ npm run tauri build  # exe and installer
 It's a [Tauri 2](https://tauri.app) app in plain TypeScript. Pitch detection uses [pitchy](https://github.com/ianprime0509/pitchy), and the lettering is [Jersey 10](https://fonts.google.com/specimen/Jersey+10). The code is in `src/`: `audio` listens, `music` knows notes and chords, `ui` draws the screens.
 
 Found a bug or missing a tuning? [Open an issue](../../issues).
+
+## License
+
+[MIT](LICENSE). The Jersey 10 font has its own license, the [SIL Open Font License](https://openfontlicense.org).

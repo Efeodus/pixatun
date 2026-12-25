@@ -43,3 +43,7 @@ Köşedeki açma kapama tuşu tuner'ı durdurur, sen çalarken ötmez.
 A4 frekansı 415 ile 466 Hz arasında ayarlanır. Uygulama Türkçe ve İngilizce.
 
 Kaynaktan derlemek için [İngilizce README'ye](README.md#building-it) bak. Hata bulduysan ya da eksik bir tuning varsa [buradan yaz](../../issues).
+
+## Lisans
+
+[MIT](LICENSE). Jersey 10 yazı tipi kendi lisansıyla gelir: [SIL Open Font License](https://openfontlicense.org).
