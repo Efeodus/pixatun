@@ -1,54 +1,58 @@
-# Pixatun
+# <img src="assets/icon.png" width="36" alt=""> Pixatun
 
-A small pixel-art guitar and bass tuner for Windows, built with Tauri 2 and TypeScript.
+A guitar and bass tuner for your Windows desktop, drawn in pixels.
 
-**English** · [Türkçe](README.tr.md)
+[Türkçe](README.tr.md)
 
-<p>
-  <img src="docs/tuner.jpg" alt="Tuner screen" width="420">
-  <img src="docs/chords.jpg" alt="Chord screen" width="420">
-</p>
+<img src="docs/tuner.png" width="760" alt="Tuning the low E string: the needle sits 9 cents flat and the app says Tighten">
+
+Most tuner apps live on your phone, and a lot of them put ads or a subscription between you and Drop C. Pixatun is one small window on the computer you already plug your guitar into. Every tuning is free, there is no account, and it works offline.
 
 ## Download
 
-Get it from the [latest release](../../releases/latest):
+Go to the [latest release](../../releases/latest) and take one of these:
 
-| File | |
-|---|---|
-| `Pixatun.exe` | Portable, just run it |
-| `Pixatun_*_x64-setup.exe` | Installer |
+- `Pixatun.exe` runs as is, no install
+- `Pixatun_*_x64-setup.exe` installs it with a Start menu entry
 
-Needs Windows 10/11 with WebView2 (preinstalled on Windows 11). The app is not code-signed, so SmartScreen may warn you: choose **More info → Run anyway**.
+You need Windows 10 or 11 with WebView2, which Windows 11 already has. The app isn't code-signed, so SmartScreen may stop it the first time. Click **More info**, then **Run anyway**.
 
-## Features
+## Tuning
 
-- **Tuner:** automatic string detection, tap a string to lock onto it, cent meter, in-tune chime, power button to stop listening
-- **Tunings:** standard, drop, open, alternative and extended-range tunings for guitar and bass, plus your own (JSON import/export)
-- **Chromatic mode:** follow any note, or set a single target note
-- **Chords:** 54 chord types on all 12 roots, fingerings computed for the selected tuning, filters by category, notes, position and barre
-- **Audio:** choose the input device, automatic or manual input gain, A4 calibration (415–466 Hz)
-- **Language:** English and Turkish
+Pick a tuning and pluck a string. Pixatun works out which one it is and tells you to tighten or loosen it. The chime plays once the string stays within 5 cents.
 
-## Development
+If two strings are close and it keeps jumping between them, press the string you want. It will then listen for that one only.
 
-Requires Node 20+, Rust and the Visual Studio C++ Build Tools.
+There are 27 guitar tunings and 14 bass tunings built in: standard, drop, open, DADGAD, 7 and 8 string guitar, 5 and 6 string bass. You can save your own with 4 to 9 strings. Chromatic mode shows whatever note you play, or holds you to a single note you type in.
+
+The power button in the corner stops the tuner, so it doesn't chime while you play.
+
+## Chords
+
+<img src="docs/chords.png" width="760" alt="Chord screen showing shapes for C major">
+
+The shapes are worked out from the tuning you choose, so they also fit open tunings, 7 strings and tunings you made yourself. There are 54 chord types on every root. Narrow them down by fret range, barre or no barre, or a note the chord has to contain. Click a shape to hear it.
+
+## If it can't hear you
+
+- **Wrong input:** choose your microphone or audio interface in Settings.
+- **The device won't open:** a DAW or amp sim may be holding it. Close that program and select the device again.
+- **Some strings don't register:** turn off automatic gain in Settings and raise the gain yourself.
+- **Low B is jumpy:** pluck it once, mute the other strings, and lock onto it.
+
+A4 can be set anywhere from 415 to 466 Hz. The app is in English and Turkish.
+
+## Building it
+
+You need Node 20 or newer, Rust, and the Visual Studio C++ Build Tools.
 
 ```bash
 npm install
-npm test             # unit tests (pitch detection, chords)
-npm run tauri dev    # run the app
-npm run tauri build  # build the exe and installer
+npm run tauri dev    # run it
+npm test             # pitch detection and chord tests
+npm run tauri build  # exe and installer
 ```
 
-### Project layout
+It's a [Tauri 2](https://tauri.app) app in plain TypeScript. Pitch detection uses [pitchy](https://github.com/ianprime0509/pitchy), and the lettering is [Jersey 10](https://fonts.google.com/specimen/Jersey+10). The code is in `src/`: `audio` listens, `music` knows notes and chords, `ui` draws the screens.
 
-```
-src/
-  audio/    microphone input, pitch detection, sounds
-  music/    notes, string matching, chord engine
-  data/     built-in tunings and settings storage
-  ui/       tuner and chord screens
-  themes/   pixel theme
-src-tauri/  desktop shell
-tests/      unit tests
-```
+Found a bug or missing a tuning? [Open an issue](../../issues).
