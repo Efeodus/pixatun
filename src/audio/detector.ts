@@ -10,12 +10,19 @@ export function rms(buf: Float32Array): number {
   return Math.sqrt(s / buf.length);
 }
 
+// Building a detector sets up an FFT, so keep one per buffer size instead of making one per frame.
+const detectors = new Map<number, PitchDetector<Float32Array>>();
+function detectorFor(size: number) {
+  let d = detectors.get(size);
+  if (!d) detectors.set(size, (d = PitchDetector.forFloat32Array(size)));
+  return d;
+}
+
 /** Pure analysis of one buffer; returns null when silent / unclear / out of range. */
 export function analyze(buf: Float32Array, sampleRate: number, opt: DetectorOptions): PitchResult | null {
   const level = rms(buf);
   if (level < opt.rmsGate) return null;
-  const det = PitchDetector.forFloat32Array(buf.length);
-  const [freq, clarity] = det.findPitch(buf, sampleRate);
+  const [freq, clarity] = detectorFor(buf.length).findPitch(buf, sampleRate);
   if (clarity < opt.clarity || freq < opt.minFreq || freq > opt.maxFreq) return null;
   return { freq, clarity, rms: level };
 }
