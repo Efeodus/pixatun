@@ -161,17 +161,33 @@ export function startApp(root: HTMLElement) {
       return devs;
     } catch { return []; }
   }
+  const micError = (e: unknown) => {
+    const n = (e as DOMException)?.name;
+    if (n === 'NotAllowedError' || n === 'SecurityError') return L('Mikrofon izni yok. Windows Ayarlar > Gizlilik > Mikrofon bölümünden izin ver.', 'Microphone access is blocked. Allow it in Windows Settings > Privacy > Microphone.');
+    if (n === 'NotReadableError' || n === 'AbortError') return L('Cihaz açılamadı: başka bir uygulama (ör. DAW, amfi simülatörü) kullanıyor olabilir. Onu kapat ya da Ayarlar\'dan başka bir cihaz seç.', 'The device could not be opened: another app (e.g. a DAW or amp sim) may be using it. Close it or pick another device in Setup.');
+    if (n === 'NotFoundError' || n === 'OverconstrainedError') return L('Ses giriş cihazı bulunamadı.', 'No audio input device found.');
+    return L('Mikrofona erişilemedi: ', 'Cannot access the microphone: ') + ((e as Error)?.message || e);
+  };
   async function connect(deviceId?: string) {
+    let note = '', fellBack = false;
     try {
-      await input.start(deviceId);
-      err('');
+      try {
+        await input.start(deviceId);
+      } catch (e) {
+        // the saved device is busy/unplugged: fall back to the system default instead of leaving the app deaf
+        if (!deviceId || (e as DOMException).name === 'NotAllowedError') throw e;
+        await input.start();
+        fellBack = true;
+        note = L('Seçili cihaz açılamadı (başka bir uygulama kullanıyor olabilir), varsayılan cihaz kullanılıyor.', 'The selected device could not be opened (another app may be using it); using the default device.');
+      }
+      err(note);
       const devs = await refreshDevices();
       const act = input.activeDeviceId;
-      const d = devs.find((x) => x.deviceId === act);
-      settings.deviceId = act; settings.deviceLabel = d?.label ?? ''; save();
+      if (!fellBack) { settings.deviceId = act; settings.deviceLabel = devs.find((x) => x.deviceId === act)?.label ?? ''; save(); }
       ($('#dev') as HTMLSelectElement).value = act;
     } catch (e) {
-      err(L('Mikrofona erişilemedi: ', 'Cannot access the microphone: ') + ((e as Error).message || e) + L(' — Windows Ayarlar > Gizlilik > Mikrofon iznini kontrol et.', ' — check Windows Settings > Privacy > Microphone.'));
+      err(micError(e));
+      await refreshDevices(); // keep the list usable so another device can be picked
     }
   }
   $('#btn-set').onclick = () => $('#sheet-set').classList.add('open');
