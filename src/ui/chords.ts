@@ -2,7 +2,7 @@
 import { CHORD_TYPES, chordPcs, findVoicings, type ChordType, type Voicing } from '../music/chords';
 import { NOTE_NAMES, parseNote } from '../music/notes';
 import type { Tuning } from '../data/tunings';
-import { L, D } from '../i18n';
+import { L, D, esc } from '../i18n';
 
 export interface ChordDeps {
   tunings: () => Tuning[];
@@ -15,14 +15,14 @@ const ROOT_NAMES = ['C', 'C#/Db', 'D', 'D#/Eb', 'E', 'F', 'F#/Gb', 'G', 'G#/Ab',
 const CATEGORIES = [...new Set(CHORD_TYPES.map((c) => c.category))];
 const POSITIONS = [
   { id: 'all', label: () => L('Hepsi', 'All'), test: (_: Voicing) => true },
-  { id: 'open', label: () => L('Açık', 'Open'), test: (v: Voicing) => v.frets.includes(0) && v.position <= 3 },
+  { id: 'open', label: () => L('Boş telli', 'Open'), test: (v: Voicing) => v.frets.includes(0) && v.position <= 3 },
   { id: 'low', label: () => '1-4', test: (v: Voicing) => v.position <= 4 },
   { id: 'mid', label: () => '5-8', test: (v: Voicing) => v.position >= 5 && v.position <= 8 },
   { id: 'high', label: () => '9+', test: (v: Voicing) => v.position >= 9 },
 ];
 const BARRE = [
-  { id: 'all', label: () => L('Barre: hepsi', 'Barre: all'), test: (_: Voicing) => true },
-  { id: 'only', label: () => L('Sadece barre', 'Barre only'), test: (v: Voicing) => v.barre },
+  { id: 'all', label: () => L('Fark etmez', 'Any'), test: (_: Voicing) => true },
+  { id: 'only', label: () => L('Barre', 'Barre'), test: (v: Voicing) => v.barre },
   { id: 'none', label: () => L('Barresiz', 'No barre'), test: (v: Voicing) => !v.barre },
 ];
 const SHOWN = 24;
@@ -32,28 +32,25 @@ export function initChords(host: HTMLElement, deps: ChordDeps) {
   sheet.className = 'sheet';
   sheet.id = 'sheet-chords';
   const opts = (list: [string | number, string][]) => list.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
-  const select = (id: string, label: string, list: [string | number, string][]) => `<label>${label}<div class="px"><select id="${id}">${opts(list)}</select></div></label>`;
+  const select = (id: string, label: string, list: [string | number, string][]) => `<label>${label}<select id="${id}">${opts(list)}</select></label>`;
   sheet.innerHTML = `
-    <div class="bar"><h2>${L('Akorlar', 'Chords')}</h2><div class="px grow"><select id="ch-tuning"></select></div><button id="ch-close">${L('Kapat', 'Close')}</button></div>
+    <div class="head"><h2>${L('Akorlar', 'Chords')}</h2><select id="ch-tuning" aria-label="Tuning"></select><button id="ch-close">${L('Kapat', 'Close')}</button></div>
     <div class="ch-body">
       <section class="ch-side">
-        <h3>1 · ${L('Akor seç', 'Pick a chord')}</h3>
+        <input id="ch-search" placeholder="${L('Akor ara: Am7, F#sus4', 'Find a chord: Am7, F#sus4')}" autocomplete="off" spellcheck="false">
         <div class="ch-roots" id="ch-roots"></div>
-        <div class="px"><input id="ch-search" placeholder="${L('Ara: Am7, F#sus4...', 'Search: Am7, F#sus4...')}" autocomplete="off" spellcheck="false"></div>
         <div class="ch-grid">
-          ${select('ch-cat', L('Kategori', 'Category'), [['', L('Hepsi', 'All')], ...CATEGORIES.map((c) => [c, D(c)] as [string, string])])}
-          ${select('ch-has', L('İçerdiği nota', 'Contains'), [[-1, L('Hepsi', 'Any')], ...ROOT_NAMES.map((n, i) => [i, n] as [number, string])])}
-          ${select('ch-count', L('Nota sayısı', 'Notes'), [[0, L('Hepsi', 'All')], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6+']])}
+          ${select('ch-cat', L('Tür', 'Type'), [['', L('Hepsi', 'All')], ...CATEGORIES.map((c) => [c, D(c)] as [string, string])])}
+          ${select('ch-has', L('İçinde', 'Contains'), [[-1, L('Fark etmez', 'Any note')], ...ROOT_NAMES.map((n, i) => [i, n] as [number, string])])}
+          ${select('ch-count', L('Nota sayısı', 'Notes'), [[0, L('Fark etmez', 'Any')], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6+']])}
         </div>
         <div class="ch-list" id="ch-list"></div>
       </section>
       <section id="ch-detail">
         <div class="ch-title"><b id="ch-name"></b><span id="ch-info"></span></div>
-        <h3>2 · ${L('Şekli filtrele', 'Filter shapes')}</h3>
-        <div class="seg px" id="ch-pos"></div>
-        <div class="seg px" id="ch-barre"></div>
-        <button id="ch-bass"></button>
-        <h3>3 · ${L('Şekiller (dinlemek için tıkla)', 'Shapes (click to listen)')}</h3>
+        <div class="ch-opt"><label>${L('Perde', 'Frets')}</label><div class="seg" id="ch-pos"></div></div>
+        <div class="ch-opt"><label>Barre</label><div class="seg" id="ch-barre"></div></div>
+        <div class="ch-opt"><label for="ch-bass">${L('En kalın ses kök nota olsun', 'Root as the lowest note')}</label><button id="ch-bass" class="sw" role="switch"></button></div>
         <div class="ch-shapes" id="ch-shapes"></div>
       </section>
     </div>`;
@@ -97,21 +94,21 @@ export function initChords(host: HTMLElement, deps: ChordDeps) {
   }
 
   function diagram(v: Voicing): string {
-    const n = v.frets.length, dx = 16, dy = 18, left = 20, top = 18, rows = 4;
+    const n = v.frets.length, dx = 20, dy = 18, left = 20, top = 20, rows = 4;
     const fretted = v.frets.filter((f): f is number => f !== null && f > 0);
     const max = fretted.length ? Math.max(...fretted) : 0;
     const base = max <= rows ? 1 : v.position;
-    const w = left + dx * (n - 1) + 12, h = top + dy * rows + 16;
+    const w = left + dx * (n - 1) + 12, h = top + dy * rows + 20;
     let s = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" shape-rendering="crispEdges">`;
     for (let i = 0; i < n; i++) s += `<rect class="ln" x="${left + i * dx}" y="${top}" width="2" height="${dy * rows}"/>`;
     for (let r = 0; r <= rows; r++) s += `<rect class="ln" x="${left}" y="${top + r * dy - (r === 0 && base === 1 ? 2 : 0)}" width="${dx * (n - 1) + 2}" height="${r === 0 && base === 1 ? 4 : 2}"/>`;
-    if (base > 1) s += `<text class="tx" x="2" y="${top + 13}">${base}</text>`;
+    if (base > 1) s += `<text class="tx" x="2" y="${top + 16}">${base}</text>`;
     v.frets.forEach((f, i) => {
       const x = left + i * dx + 1;
       const pc = f === null ? -1 : (parseNote(tuning.notes[i]) + f) % 12;
       const root = pc === selected.root ? ' root' : '';
-      if (f === null) s += `<text class="tx" x="${x}" y="12" text-anchor="middle">x</text>`;
-      else if (f === 0) s += `<rect class="open${root}" x="${x - 4}" y="4" width="8" height="8"/>`;
+      if (f === null) s += `<text class="tx" x="${x}" y="14" text-anchor="middle">x</text>`;
+      else if (f === 0) s += `<rect class="open${root}" x="${x - 4}" y="6" width="8" height="8"/>`;
       else s += `<rect class="dot${root}" x="${x - 6}" y="${top + (f - base) * dy + 3}" width="12" height="12"/>`;
       if (pc >= 0) s += `<text class="tx small" x="${x}" y="${h - 3}" text-anchor="middle">${NOTE_NAMES[pc]}</text>`;
     });
@@ -122,7 +119,7 @@ export function initChords(host: HTMLElement, deps: ChordDeps) {
     const { root, type } = selected;
     const strings = tuning.notes.map(parseNote);
     $('#ch-name').textContent = name(root, type);
-    $('#ch-info').textContent = `${L('ADIMLAR', 'STEPS')} ${type.degrees.split(' ').join('-')} · ${L('Notalar', 'Notes')} ${chordPcs(root, type).map((p) => NOTE_NAMES[p]).join('-')}`;
+$('#ch-info').textContent = `${chordPcs(root, type).map((p) => NOTE_NAMES[p]).join(' ')}  (${type.degrees})`;
     const box = $('#ch-pos');
     box.innerHTML = '';
     for (const p of POSITIONS) {
@@ -140,17 +137,16 @@ export function initChords(host: HTMLElement, deps: ChordDeps) {
       bbox.appendChild(b);
     }
     const bass = $('#ch-bass');
-    bass.textContent = rootInBass ? L('Bas nota kök: açık', 'Root in bass: on') : L('Bas nota kök: kapalı', 'Root in bass: off');
-    bass.classList.toggle('on', rootInBass);
+    bass.classList.toggle('on', rootInBass); bass.setAttribute('aria-checked', String(rootInBass));
 
     const list = findVoicings(strings, root, type, rootInBass).filter(POSITIONS.find((p) => p.id === pos)!.test).filter(BARRE.find((p) => p.id === barre)!.test).slice(0, SHOWN);
     const shapes = $('#ch-shapes');
-    shapes.innerHTML = list.length ? '' : `<p>${L('Bu filtreyle basılabilir bir şekil yok. Pozisyon ve barre filtresini "Hepsi" yap ya da bas nota filtresini kapat.', 'No playable shape for this filter. Set position and barre to "All" or turn off root in bass.')}</p>`;
+    shapes.innerHTML = list.length ? '' : `<p>${L('Bu seçimle basılabilecek bir şekil çıkmadı. Perde aralığını genişletmeyi ya da kök nota şartını kapatmayı dene.', 'Nothing playable with these choices. Try a wider fret range, or turn off the root note option.')}</p>`;
     for (const v of list) {
       const card = document.createElement('button');
       card.className = 'ch-card';
       card.title = L('Dinlemek için tıkla', 'Click to listen');
-      card.innerHTML = diagram(v) + (v.barre ? '<small>barre</small>' : '') + (v.complete ? '' : `<small>${L('5\'li / ara nota yok', '5th / inner note omitted')}</small>`);
+      card.innerHTML = diagram(v) + (v.barre ? '<small>Barre</small>' : '') + (v.complete ? '' : `<small>${L('Eksik notalı', 'Not all notes')}</small>`);
       card.onclick = () => deps.strum(v.frets.map((f, i) => (f === null ? null : strings[i] + f)).filter((m): m is number => m !== null));
       shapes.appendChild(card);
     }
@@ -159,14 +155,14 @@ export function initChords(host: HTMLElement, deps: ChordDeps) {
   function renderList() {
     const found = matches();
     const list = $('#ch-list');
-    list.innerHTML = found.length ? '' : `<p>${L('Eşleşen akor yok.', 'No matching chords.')}</p>`;
+    list.innerHTML = found.length ? '' : `<p>${L('Böyle bir akor bulamadım.', 'No chord like that.')}</p>`;
     if (found.length && !found.some((f) => f.root === selected.root && f.type === selected.type)) selected = found[0];
     // group under headings: by category for one root, by root when showing all roots
     const oneRoot = found.every((f) => f.root === found[0].root);
     let heading = '';
     for (const c of found) {
       const group = oneRoot ? D(c.type.category) : ROOT_NAMES[c.root];
-      if (group !== heading) { heading = group; const h = document.createElement('h4'); h.textContent = group.toLocaleUpperCase(document.documentElement.lang); list.appendChild(h); }
+      if (group !== heading) { heading = group; const h = document.createElement('h4'); h.textContent = group; list.appendChild(h); }
       const b = document.createElement('button');
       b.textContent = name(c.root, c.type);
       b.classList.toggle('on', c.root === selected.root && c.type === selected.type);
@@ -204,7 +200,7 @@ export function initChords(host: HTMLElement, deps: ChordDeps) {
     isOpen: () => sheet.classList.contains('open'),
     open() {
       tuning = deps.currentTuning();
-      $('#ch-tuning').innerHTML = deps.tunings().map((t) => `<option value="${t.id}">${`${t.instrument === 'bass' ? L('BAS', 'BASS') : L('GİTAR', 'GUITAR')} · ${D(t.name).toLocaleUpperCase('en-US')} — ${t.notes.join(' ')}`}</option>`).join('');
+      $('#ch-tuning').innerHTML = deps.tunings().map((t) => `<option value="${t.id}">${t.instrument === 'bass' ? L('Bas', 'Bass') : L('Gitar', 'Guitar')}, ${esc(D(t.name))}: ${t.notes.join(' ')}</option>`).join('');
       $<HTMLSelectElement>('#ch-tuning').value = tuning.id;
       sheet.classList.add('open');
       renderList();

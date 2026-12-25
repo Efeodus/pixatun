@@ -22,7 +22,7 @@ export function validTuning(t: any): t is Tuning {
     && Array.isArray(t.notes) && t.notes.length >= 2 && t.notes.length <= 9 && t.notes.every((n: string) => !Number.isNaN(parseNote(n)));
 }
 export function allTunings(): Tuning[] {
-  return [...BUILTIN_TUNINGS, ...loadCustom().map((t) => ({ ...t, custom: true, group: 'Benim TUNING\'lerim' }))];
+  return [...BUILTIN_TUNINGS, ...loadCustom().map((t) => ({ ...t, custom: true, group: 'Kendi tuning\'lerim' }))];
 }
 export function exportCustom(): string { return JSON.stringify(loadCustom(), null, 2); }
 export function importCustom(json: string): number {

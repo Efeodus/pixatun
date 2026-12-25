@@ -33,9 +33,9 @@ export const BUILTIN_TUNINGS: Tuning[] = [
   g('g-majthirds', 'Major Thirds', 'Alternatif', 'E2 G#2 C3 E3 G#3 C4'),
   g('g-nash', 'Nashville (High Strung)', 'Alternatif', 'E3 A3 D4 G4 B3 E4'),
   g('g-cgcfad', 'CGCFAD (Celtic/Modal)', 'Alternatif', 'C2 G2 C3 F3 A3 D4'),
-  g('g-7', '7-String Standard', 'Geniş Menzil', 'B1 E2 A2 D3 G3 B3 E4'),
-  g('g-7a', '7-String Drop A', 'Geniş Menzil', 'A1 E2 A2 D3 G3 B3 E4'),
-  g('g-8', '8-String Standard', 'Geniş Menzil', 'F#1 B1 E2 A2 D3 G3 B3 E4'),
+  g('g-7', '7-String Standard', '7 ve 8 telli', 'B1 E2 A2 D3 G3 B3 E4'),
+  g('g-7a', '7-String Drop A', '7 ve 8 telli', 'A1 E2 A2 D3 G3 B3 E4'),
+  g('g-8', '8-String Standard', '7 ve 8 telli', 'F#1 B1 E2 A2 D3 G3 B3 E4'),
   // ---- Bass
   b('b-std', 'Standard', 'Popüler', 'E1 A1 D2 G2'),
   b('b-eb', 'Half Step Down (Eb)', 'Popüler', 'D#1 G#1 C#2 F#2'),
